@@ -1,1 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jyotish chart and dasha</title>
+<script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
+<style>
+:root{--bg:#f3f0e8;--sf:#fffdf8;--tx:#1d2a2a;--mu:#5d6b6a;--ln:#d6d0c2;--bad:#b0301b;--good:#1c7355;--neu:#5b6f8a;--now:#fff0c2;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141c1c;--sf:#1c2626;--tx:#e8eeec;--mu:#9bb0ad;--ln:#2f3f3e;--bad:#ff8a73;--good:#6fd1ad;--neu:#9db4d4;--now:#3a3417;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141c1c;--sf:#1c2626;--tx:#e8eeec;--mu:#9bb0ad;--ln:#2f3f3e;--bad:#ff8a73;--good:#6fd1ad;--neu:#9db4d4;--now:#3a3417;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 Georgia,"Times New Roman",serif}
+main{max-width:900px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.7rem;margin:0 0 4px}h2{font-size:1.2rem;margin:30px 0 8px}
+.s,small{color:var(--mu)}
+.box{background:var(--sf);border:1px solid var(--ln);border-radius:6px;padding:12px 14px;margin:10px 0}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mu)}
+input,select,button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:4px;padding:6px 8px;min-width:0}
+button{cursor:pointer;background:var(--tx);color:var(--bg);margin-top:12px;padding:8px 18px}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}
+td,th{border-bottom:1px solid var(--ln);padding:5px 8px;text-align:left}
+.bad{color:var(--bad);font-weight:700}.good{color:var(--good);font-weight:700}.neu{color:var(--neu);font-weight:700}
+tr.now td{background:var(--now)}svg{width:100%;max-width:520px;height:auto;display:block;margin:0 auto}
+svg.vastu-svg{max-width:760px}
+svg text{fill:var(--tx);font-family:Georgia,serif}
+details.dz{border-bottom:1px solid var(--ln)}details.dz>summary,.leaf{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;padding:8px 6px;font-size:.92rem}details.dz>summary{cursor:pointer}summary.cur{background:var(--now)}.leaf{border-bottom:1px solid var(--ln);font-size:.86rem}.kd{margin-left:14px;border-left:2px solid var(--ln)}.ar{display:inline-block;transition:transform .15s}details[open]>summary .ar{transform:rotate(90deg)}@media(max-width:560px){.hd{display:none}}@media(max-width:560px){details.dz>summary,.leaf{grid-template-columns:1fr;gap:2px}}
+.tab{display:none}.tab.on{display:block}
+nav{display:flex;gap:2px;border-bottom:1px solid var(--ln);overflow-x:auto;margin:14px 0 4px}
+nav button{margin:0;background:none;color:var(--mu);border:0;border-bottom:3px solid transparent;border-radius:0;padding:8px 14px;white-space:nowrap}
+nav button.on{color:var(--tx);border-bottom-color:var(--tx);font-weight:700}
+.items-tag{margin-top:6px;padding-top:6px;border-top:1px dashed var(--ln);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Jyotish chart and dasha</h1>
+<p class="s">Enter birth details to get a sidereal (Lahiri) chart, coloured aspects, Vastu mandala, and your Vimshottari dasha.</p>
+<nav id="tabs"></nav>
 
+<div class="tab" data-t="details">
+  <div class="box">
+    <div class="f">
+      <label>Name (for saving)<input id="nm" placeholder="e.g. Me"></label>
+      <label>Day<input id="bd" type="number" min="1" max="31" inputmode="numeric" placeholder="DD"></label>
+      <label>Month<select id="bm"><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></label>
+      <label>Year<input id="by" type="number" min="1" max="2100" inputmode="numeric" placeholder="e.g. 1987"></label>
+      <label>Time of birth<input id="tob" type="time" value="12:00"></label>
+      <label>UTC offset (hours)<input id="tz" type="number" step="0.25" value="5.5"></label>
+      <label>Birth place (pick or type)<input id="pl" list="cities" placeholder="Start typing a city"></label><datalist id="cities"></datalist>
+      <label>Latitude (for Lagna)<input id="lat" type="number" step="0.01" placeholder="e.g. 28.61"></label>
+      <label>Longitude (east +)<input id="lon" type="number" step="0.01" placeholder="e.g. 77.21"></label>
+      <label>Aspect orb (°)<input id="orb" type="number" step="0.5" value="6"></label>
+    </div>
+    <button id="go">Make chart</button>
+    <button id="sv" type="button">Save these details</button>
+    <span id="msg" class="s"></span>
+    <p id="err" class="bad"></p>
+    <div id="saved"></div>
+  </div>
+</div>
+
+<div class="tab" data-t="chart">
+  <h2>Chart wheel</h2>
+  <div id="wheel"></div>
+  <p class="s" style="text-align:center"><span class="good">Green</span> = good aspect (30°, 60°, 120°) &nbsp; <span class="bad">Red</span> = bad aspect (45°, 90°, 180°) &nbsp; <span class="neu">Blue</span> = conjunction</p>
+  <h2>Planet positions</h2>
+  <div class="wrap" id="pos"></div>
+</div>
+
+<div class="tab" data-t="aspects">
+  <h2>Aspects</h2>
+  <div class="wrap" id="asp"></div>
+  <h2>Hit Theory: where to shift</h2>
+  <div id="hit"></div>
+  <h2>Vastu Shastra Purusha Mandala (16 Zones &amp; 45 Devtas)</h2>
+  <p class="s">Compass degrees (0°–360°), 32 outer padas (N1–W8), 12 inner deities, Brahma at the center, and your birth planets mapped to Vastu directions.</p>
+  <div id="vwheel"></div>
+  <p class="s" style="text-align:center"><b>Bold codes</b> = active birth planets in zone &nbsp;|&nbsp; <span class="bad">Red zone</span> = shift item from &nbsp;|&nbsp; <span class="good">Green zone</span> = shift item to</p>
+  <h2>45 Devtas, Degrees &amp; Active Planets</h2>
+  <div class="wrap" id="vtable"></div>
+</div>
+
+<div class="tab" data-t="dasha">
+  <h2>Vimshottari dasha</h2>
+  <div id="das"></div>
+</div>
+
+<div class="tab" data-t="ref">
+  <h2>Reference: signs (rashi)</h2>
+  <div class="wrap" id="ref"></div>
+  <h2>Reference: directions &amp; planet items</h2>
+  <div class="wrap" id="dref"></div>
+  <p class="s">Directions come from the Jyotish Vedang course notes, which list Taurus and Capricorn twice, so one direction per sign is used.</p>
+</div>
+
+<p class="s">Place, latitude, longitude and UTC offset must match the birth place and the clock rules at the time of birth. Daylight saving and historical zone changes aren’t looked up, and a wrong offset or place changes the Lagna and can shift the Moon by about half a degree per hour. Positions use astronomy-engine with a Lahiri ayanamsa and mean Rahu. Aspect rules (good 30/60/120, bad 45/90/180, nodes never aspect) follow the Hit Theory course notes. Dasha meanings are brief summaries of common Parashari themes, not quotations from BPHS, Phaladeepika or Jataka Parijata. Treat all readings as tradition, not prediction.</p>
+
+<script>
+const SG=[['Mesha','Aries','Ram','Mars'],['Vrishabha','Taurus','Bull','Venus'],['Mithuna','Gemini','Twins','Mercury'],['Karka','Cancer','Crab','Moon'],['Simha','Leo','Lion','Sun'],['Kanya','Virgo','Maiden','Mercury'],['Tula','Libra','Scales','Venus'],['Vrischika','Scorpio','Scorpion','Mars'],['Dhanu','Sagittarius','Archer','Jupiter'],['Makara','Capricorn','Sea-goat','Saturn'],['Kumbha','Aquarius','Water-bearer','Saturn'],['Meena','Pisces','Fish','Jupiter']];
+const EL=['Fire','Earth','Air','Water'],NM=['Ashwini','Bharani','Krittika','Rohini','Mrigashira','Ardra','Punarvasu','Pushya','Ashlesha','Magha','Purva Phalguni','Uttara Phalguni','Hasta','Chitra','Swati','Vishakha','Anuradha','Jyeshtha','Mula','Purva Ashadha','Uttara Ashadha','Shravana','Dhanishta','Shatabhisha','Purva Bhadrapada','Uttara Bhadrapada','Revati'];
+const DL=['Ketu','Venus','Sun','Moon','Mars','Rahu','Jupiter','Saturn','Mercury'],DY={Ketu:7,Venus:20,Sun:6,Moon:10,Mars:7,Rahu:18,Jupiter:16,Saturn:19,Mercury:17};
+const AB={Sun:'Su',Moon:'Mo',Mars:'Ma',Mercury:'Me',Jupiter:'Ju',Venus:'Ve',Saturn:'Sa',Rahu:'Ra',Ketu:'Ke',Lagna:'As'};
+const PM={Sun:'authority, vitality, recognition, father',Moon:'mind, emotions, mother, public life',Mars:'energy, courage, property, conflict',Rahu:'ambition, foreign links, sudden change, obsession',Jupiter:'wisdom, growth, children, fortune',Saturn:'discipline, delay, hard work, karma',Mercury:'learning, trade, communication, skills',Ketu:'detachment, spirituality, withdrawal, loss',Venus:'love, comfort, arts, money'};
+const HM=['self and health','wealth and family','effort and siblings','home and peace','creativity and children','work, debt and health','partnership','change and obstacles','fortune and dharma','career and status','gains and networks','expenses and rest'];
+const PITEMS={
+  Sun:'Copper or brass items, Surya yantra/sun wall art, wheat, jaggery, orange or bright red decor, government papers/awards',
+  Moon:'Water bottles/pitchers, silver articles, white cloth/bedsheets, pearls, dairy items, mirrors, emotional keepsakes',
+  Mars:'Red cloth/decor, kitchen stove/burners, sharp tools/knives, sports gear, red lentils (masoor), copper/gym weights',
+  Mercury:'Green plants, books/notebooks, pens, electronics/routers/phones, green decor, business ledgers, indoor games',
+  Jupiter:'Yellow cloth/cushions, gold jewelry, religious scriptures/puja items, turmeric, saffron, ghee, study books',
+  Venus:'Perfumes/attar, cosmetics, decorative art/paintings, silk/white or cream fabrics, luxury items, scented candles, silver/diamond',
+  Saturn:'Iron/steel tools, black or dark blue items, shoes/leather goods, old/unused items, locks, sesame/mustard oil, broom',
+  Rahu:'Large electronics/TV/gadgets, smoky/electric-blue items, foreign souvenirs, clutter/junk, synthetic items, antique/unusual decor',
+  Ketu:'Spiritual flags, multi-colored/blanket items, incense/dhoop, herbal/medicinal roots, small bells, minimalist/ash-toned objects'
+};
+const AY0=23.8575,DAY=86400000;
+const $=i=>document.getElementById(i),fd=d=>d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
+const dm=l=>{l=((l%360)+360)%360;return Math.floor(l%30)+'° '+String(Math.round((l%1)*60)%60).padStart(2,'0')+'’'};
+
+$('ref').innerHTML='<table><tr><th>Sign</th><th>Sanskrit</th><th>Western symbol</th><th>Ruler</th><th>Element</th></tr>'+SG.map((s,i)=>`<tr><td>${i+1}. ${s[1]}</td><td>${s[0]}</td><td>${s[2]}</td><td>${s[3]}</td><td>${EL[i%4]}</td></tr>`).join('')+'</table>';
+
+function calc(){
+  const y=+$('by').value,mo=+$('bm').value,da=+$('bd').value,t=$('tob').value||'12:00';
+  if(!y||!mo||!da||da>31||y<1||y>2100)throw Error('Enter a valid day, month and year.');
+  const [h,mi]=t.split(':').map(Number),tz=+$('tz').value||0;
+  const u=new Date(Date.UTC(2000,mo-1,da,h,mi));u.setUTCFullYear(y);
+  const dt=new Date(u.getTime()-tz*3600000),jd=dt.getTime()/DAY+2440587.5,T=(jd-2451545)/36525,ayan=AY0+1.3969*T;
+  const A=Astronomy,P={};
+  for(const n of ['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn'])P[n]=(((A.Ecliptic(A.GeoVector(A.Body[n],dt,true)).elon-AY0)%360)+360)%360;
+  P.Rahu=(((125.04452-1934.136261*T-ayan)%360)+360)%360;P.Ketu=(P.Rahu+180)%360;
+  const lat=parseFloat($('lat').value),lo=parseFloat($('lon').value);
+  if(!isNaN(lat)&&!isNaN(lo)){
+    const r=Math.PI/180,th=(280.46061837+360.98564736629*(jd-2451545)+lo)*r,e=(23.4393-0.0130042*T)*r;
+    P.Lagna=((((Math.atan2(Math.cos(th),-(Math.sin(th)*Math.cos(e)+Math.tan(lat*r)*Math.sin(e)))/r)-ayan)%360)+360)%360;
+  }
+  return {P,dt};
+}
+
+function wheel(P){
+  const asc=P.Lagna??0,c=260,ang=l=>(180+(l-asc))*Math.PI/180,pt=(l,r)=>[c+r*Math.cos(ang(l)),c-r*Math.sin(ang(l))];
+  let s=`<svg viewBox="0 0 520 520"><circle cx="260" cy="260" r="240" fill="none" stroke="var(--ln)"/><circle cx="260" cy="260" r="170" fill="none" stroke="var(--ln)"/><circle cx="260" cy="260" r="110" fill="var(--sf)" stroke="var(--ln)"/>`;
+  for(let k=0;k<12;k++){
+    const a=pt(k*30,170),b=pt(k*30,240),m=pt(k*30+15,205);
+    s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--ln)"/><text x="${m[0]}" y="${m[1]}" font-size="11" text-anchor="middle">${SG[k][1]}</text>`;
+  }
+  const pl=Object.keys(P),lines=aspects(P);
+  lines.forEach(a=>{
+    const u=pt(P[a.a],110),v=pt(P[a.b],110);
+    s+=`<line x1="${u[0]}" y1="${u[1]}" x2="${v[0]}" y2="${v[1]}" stroke="var(--${a.t})" stroke-width="1.6" opacity=".85"/>`;
+  });
+  pl.forEach(n=>{
+    const p=pt(P[n],145),q=pt(P[n],110);
+    s+=`<circle cx="${q[0]}" cy="${q[1]}" r="3" fill="var(--tx)"/><text x="${p[0]}" y="${p[1]+4}" font-size="13" font-weight="700" text-anchor="middle">${AB[n]}</text>`;
+  });
+  return s+'</svg>';
+}
+
+const KIND=[[0,'neu','Conjunction'],[30,'good','Good'],[60,'good','Good'],[120,'good','Good'],[45,'bad','Bad'],[90,'bad','Bad'],[180,'bad','Bad']];
+function aspects(P){
+  const orb=+$('orb').value||6,out=[],ns=Object.keys(P).filter(n=>n!='Lagna');
+  for(let i=0;i<ns.length;i++)for(let j=i+1;j<ns.length;j++){
+    const a=ns[i],b=ns[j];
+    if((a=='Rahu'||a=='Ketu')&&(b=='Rahu'||b=='Ketu'))continue;
+    let d=Math.abs(P[a]-P[b]);d=Math.min(d,360-d);let best=null;
+    KIND.forEach(k=>{const o=Math.abs(d-k[0]);if(o<=orb&&(!best||o<best.o))best={ang:k[0],t:k[1],lab:k[2],o}});
+    if(best)out.push({a,b,...best});
+  }
+  return out;
+}
+
+function sub(lord,st,dur){
+  const i=DL.indexOf(lord);let t=st;
+  return DL.map((_,k)=>DL[(i+k)%9]).map(l=>{const dd=dur*DY[l]/120,r={l,s:t,e:t+dd};t+=dd;return r});
+}
+
+const SD=['East','North-West','North-North-West','North-North-East','East-North-East','North','West-South-West','South-South-West','North-East','South','West','East-South-East'];
+const PD={Sun:'East',Moon:'North-West',Mars:'South',Mercury:'North',Jupiter:'North-East',Venus:'South-East',Saturn:'West',Rahu:'South-West',Ketu:'North-North-East'};
+
+$('dref').innerHTML='<table><tr><th>Sign</th><th>Direction</th><th>Planet</th><th>Direction &amp; Items</th></tr>'+SG.map((s,i)=>{
+  const p=Object.keys(PD)[i];
+  return `<tr><td>${s[1]}</td><td>${SD[i]}</td><td><b>${p||''}</b></td><td>${p?`<b>${PD[p]}</b> — <small>${PITEMS[p]}</small>`:''}</td></tr>`;
+}).join('')+'</table>';
+
+const nbad=P=>aspects(P).filter(a=>a.t=='bad').length;
+function advise(P,h){
+  const orb=+$('orb').value||6,o=[];
+  for(const [m,x] of [[h.a,h.b],[h.b,h.a]]){
+    if(m=='Rahu'||m=='Ketu')continue;
+    const s=Math.floor(P[m]/30),dg=P[m]%30;
+    for(let t=0;t<12;t++){
+      if(t==s)continue;
+      const N={...P};N[m]=t*30+dg;
+      let d=Math.abs(N[m]-N[x]);d=Math.min(d,360-d);
+      const g=Math.abs(d-120)<=orb,g2=[30,60].some(k=>Math.abs(d-k)<=orb);
+      if(!g&&!g2)continue;
+      o.push({m,x,s,t,g,disp:Math.min(Math.abs(t-s),12-Math.abs(t-s)),after:nbad(N)});
+    }
+  }
+  o.sort((a,b)=>(!a.g)-(!b.g)||a.after-b.after||a.disp-b.disp);
+  return o[0];
+}
+
+function getShiftAdvice(P,A){
+  const bad=A.filter(a=>a.t=='bad');
+  return bad.map(h=>({h,a:advise(P,h)}));
+}
+
+function hits(P,A){
+  const bad=A.filter(a=>a.t=='bad'),b0=nbad(P);
+  if(!bad.length)return '<div class="box">No bad hits, so nothing to shift.</div>';
+  return bad.map(h=>{
+    const a=advise(P,h);
+    if(!a)return `<div class="box"><b>${h.a} – ${h.b} (${h.ang}°)</b><br>No single sign shift gives a clean supportive aspect.<div class="items-tag"><b>${h.a} items:</b> ${PITEMS[h.a]}<br><b>${h.b} items:</b> ${PITEMS[h.b]}</div></div>`;
+    const w=a.after>=b0;
+    return `<div class="box" style="border-left:4px solid var(--${w?'bad':'good'})"><b>${a.m} hits ${a.x} (${h.ang}°)</b><br>Look for ${a.m}’s items in <b>${SD[a.s]}</b> (${SG[a.s][1]}). Shift to <b>${SD[a.t]}</b> (${SG[a.t][1]}), making a ${a.g?'120° trine':'supportive aspect'}. Bad hits in the chart: ${b0} → ${a.after}${w?' (no net improvement, weigh carefully)':''}.<div class="items-tag"><b>Identify ${a.m}’s items to shift:</b> ${PITEMS[a.m]}</div></div>`;
+  }).join('');
+}
+
+const VZ=[
+  {z:'North',short:'N',d0:348.75,d1:11.25,padas:[['N4','Bhallata'],['N5','Soma']],inner:'Bhudhar'},
+  {z:'North-North-East',short:'NNE',d0:11.25,d1:33.75,padas:[['N6','Bhujag'],['N7','Aditi']],inner:'Apavatsa'},
+  {z:'North-East',short:'NE',d0:33.75,d1:56.25,padas:[['N8','Diti'],['E1','Shikhi']],inner:'Apaha'},
+  {z:'East-North-East',short:'ENE',d0:56.25,d1:78.75,padas:[['E2','Parjanya'],['E3','Jayanta']],inner:'Aryama'},
+  {z:'East',short:'E',d0:78.75,d1:101.25,padas:[['E4','Indra'],['E5','Surya']],inner:'Aryama'},
+  {z:'East-South-East',short:'ESE',d0:101.25,d1:123.75,padas:[['E6','Satya'],['E7','Bhrisha']],inner:'Savita'},
+  {z:'South-East',short:'SE',d0:123.75,d1:146.25,padas:[['E8','Antariksha'],['S1','Agni']],inner:'Savitra'},
+  {z:'South-South-East',short:'SSE',d0:146.25,d1:168.75,padas:[['S2','Pusha'],['S3','Vitatha']],inner:'Vivasvan'},
+  {z:'South',short:'S',d0:168.75,d1:191.25,padas:[['S4','Grihakshata'],['S5','Yama']],inner:'Vivasvan'},
+  {z:'South-South-West',short:'SSW',d0:191.25,d1:213.75,padas:[['S6','Gandharva'],['S7','Bhringraj']],inner:'Indra'},
+  {z:'South-West',short:'SW',d0:213.75,d1:236.25,padas:[['S8','Mriga'],['W1','Pitri']],inner:'Jaya'},
+  {z:'West-South-West',short:'WSW',d0:236.25,d1:258.75,padas:[['W2','Dauwarika'],['W3','Sugriva']],inner:'Mitra'},
+  {z:'West',short:'W',d0:258.75,d1:281.25,padas:[['W4','Pushpadanta'],['W5','Varuna']],inner:'Mitra'},
+  {z:'West-North-West',short:'WNW',d0:281.25,d1:303.75,padas:[['W6','Asura'],['W7','Shosha']],inner:'Rudra'},
+  {z:'North-West',short:'NW',d0:303.75,d1:326.25,padas:[['W8','Papyakshma'],['N1','Roga']],inner:'Rajyakshma'},
+  {z:'North-North-West',short:'NNW',d0:326.25,d1:348.75,padas:[['N2','Naga'],['N3','Mukhya']],inner:'Bhudhar'}
+];
+
+function renderVastu(P,A){
+  const zPlanets={};
+  VZ.forEach(v=>zPlanets[v.z]=[]);
+  if(P){
+    Object.keys(P).filter(n=>n!='Lagna').forEach(n=>{
+      const s=Math.floor(P[n]/30),dir=SD[s];
+      if(zPlanets[dir])zPlanets[dir].push(n);
+    });
+  }
+  const fromDirs=new Set(),toDirs=new Set();
+  if(P&&A){
+    getShiftAdvice(P,A).forEach(item=>{
+      if(item.a){fromDirs.add(SD[item.a.s]);toDirs.add(SD[item.a.t]);}
+    });
+  }
+
+  const c=380,ang=deg=>(deg-90)*Math.PI/180,pt=(deg,r)=>[c+r*Math.cos(ang(deg)),c+r*Math.sin(ang(deg))];
+  let svg=`<svg class="vastu-svg" viewBox="0 0 760 760">
+    <circle cx="${c}" cy="${c}" r="366" fill="var(--sf)" stroke="var(--ln)" stroke-width="1.4"/>
+    <circle cx="${c}" cy="${c}" r="278" fill="none" stroke="var(--ln)"/>
+    <circle cx="${c}" cy="${c}" r="204" fill="none" stroke="var(--ln)"/>
+    <circle cx="${c}" cy="${c}" r="154" fill="none" stroke="var(--ln)"/>
+    <circle cx="${c}" cy="${c}" r="94" fill="var(--bg)" stroke="var(--ln)"/>
+    <circle cx="${c}" cy="${c}" r="42" fill="var(--now)" stroke="var(--ln)" stroke-width="1.4"/>`;
+
+  VZ.forEach((v,idx)=>{
+    const start=idx*22.5-11.25,mid=idx*22.5,end=idx*22.5+11.25;
+    const p1=pt(start,94),p2=pt(start,366);
+    if(fromDirs.has(v.z)||toDirs.has(v.z)){
+      const o1=pt(start,366),o2=pt(end,366),i2=pt(end,94),i1=pt(start,94);
+      const col=toDirs.has(v.z)?'var(--good)':'var(--bad)';
+      svg+=`<path d="M ${i1[0]} ${i1[1]} L ${o1[0]} ${o1[1]} A 366 366 0 0 1 ${o2[0]} ${o2[1]} L ${i2[0]} ${i2[1]} A 94 94 0 0 0 ${i1[0]} ${i1[1]} Z" fill="${col}" opacity="0.16"/>`;
+    }
+    svg+=`<line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="var(--ln)"/>`;
+
+    const m1=pt(mid,278),m2=pt(mid,366);
+    svg+=`<line x1="${m1[0]}" y1="${m1[1]}" x2="${m2[0]}" y2="${m2[1]}" stroke="var(--ln)" stroke-dasharray="2,2"/>`;
+
+    v.padas.forEach((pd,pi)=>{
+      const pdeg=start+(pi===0?5.625:16.875);
+      const pos=pt(pdeg,322);
+      let rot=pdeg-90;
+      if(pdeg>180&&pdeg<360)rot+=180;
+      svg+=`<text x="${pos[0]}" y="${pos[1]}" font-size="9.5" text-anchor="middle" dominant-baseline="middle" transform="rotate(${rot},${pos[0]},${pos[1]})"><tspan font-weight="700">${pd[0]}</tspan> ${pd[1]}</text>`;
+    });
+
+    const zPos=pt(mid,241);
+    let zRot=mid;if(zRot>90&&zRot<270)zRot+=180;
+    svg+=`<text x="${zPos[0]}" y="${zPos[1]-6}" font-size="11.5" font-weight="700" text-anchor="middle" dominant-baseline="middle" transform="rotate(${zRot},${zPos[0]},${zPos[1]})">${v.short}</text>`;
+    svg+=`<text x="${zPos[0]}" y="${zPos[1]+7}" font-size="9" fill="var(--mu)" text-anchor="middle" dominant-baseline="middle" transform="rotate(${zRot},${zPos[0]},${zPos[1]})">${v.d0}°</text>`;
+
+    const pls=zPlanets[v.z];
+    if(pls&&pls.length){
+      const plPos=pt(mid,179);
+      let plRot=mid;if(plRot>90&&plRot<270)plRot+=180;
+      svg+=`<text x="${plPos[0]}" y="${plPos[1]}" font-size="11" font-weight="700" fill="var(--bad)" text-anchor="middle" dominant-baseline="middle" transform="rotate(${plRot},${plPos[0]},${plPos[1]})">${pls.map(x=>AB[x]).join(' ')}</text>`;
+    }
+
+    const inPos=pt(mid,124);
+    let inRot=mid-90;
+    if(mid>180&&mid<360)inRot+=180;
+    svg+=`<text x="${inPos[0]}" y="${inPos[1]}" font-size="9" text-anchor="middle" dominant-baseline="middle" transform="rotate(${inRot},${inPos[0]},${inPos[1]})">${v.inner}</text>`;
+  });
+
+  svg+=`<text x="${c}" y="${c-5}" font-size="11" font-weight="700" text-anchor="middle">Brahma</text><text x="${c}" y="${c+9}" font-size="8.5" text-anchor="middle">(45th Devta)</text></svg>`;
+  $('vwheel').innerHTML=svg;
+
+  let tbl='<table><tr><th>Zone &amp; Degrees</th><th>Outer Padas (32)</th><th>Inner Deities (12)</th><th>Your Planets in Zone</th></tr>';
+  VZ.forEach(v=>{
+    const pls=zPlanets[v.z]||[];
+    const pText=pls.length?pls.map(n=>`<b>${n}</b> <small>(${PITEMS[n].split(',')[0]})</small>`).join(', '):'—';
+    const badge=toDirs.has(v.z)?' <span class="good">[Shift To]</span>':(fromDirs.has(v.z)?' <span class="bad">[Shift From]</span>':'');
+    tbl+=`<tr><td><b>${v.z} (${v.short})</b>${badge}<br><small>${v.d0}° – ${v.d1}°</small></td><td><b>${v.padas[0][0]}</b>: ${v.padas[0][1]}<br><b>${v.padas[1][0]}</b>: ${v.padas[1][1]}</td><td>${v.inner}</td><td>${pText}</td></tr>`;
+  });
+  tbl+='<tr><td><b>Center (Brahmasthan)</b></td><td>—</td><td><b>Brahma</b> (45th Devta)</td><td>Core energy center (keep open &amp; clutter-free)</td></tr></table>';
+  $('vtable').innerHTML=tbl;
+}
+
+const CT=[['Delhi',28.61,77.21,5.5],['Mumbai',19.08,72.88,5.5],['Kolkata',22.57,88.36,5.5],['Chennai',13.08,80.27,5.5],['Bengaluru',12.97,77.59,5.5],['Hyderabad',17.39,78.49,5.5],['Ahmedabad',23.02,72.57,5.5],['Pune',18.52,73.86,5.5],['Jaipur',26.91,75.79,5.5],['Lucknow',26.85,80.95,5.5],['Patna',25.59,85.14,5.5],['Bhopal',23.26,77.41,5.5],['Nagpur',21.15,79.09,5.5],['Varanasi',25.32,82.97,5.5],['Chandigarh',30.73,76.78,5.5],['Guwahati',26.14,91.74,5.5],['Bhubaneswar',20.30,85.82,5.5],['Thiruvananthapuram',8.52,76.94,5.5],['Kochi',9.93,76.27,5.5],['Indore',22.72,75.86,5.5],['Surat',21.17,72.83,5.5],['Kanpur',26.45,80.33,5.5],['Ranchi',23.34,85.31,5.5],['Dehradun',30.32,78.03,5.5],['Siliguri',26.72,88.43,5.5],['Dhaka',23.81,90.41,6],['Kathmandu',27.72,85.32,5.75],['Colombo',6.93,79.86,5.5],['Karachi',24.86,67.01,5],['Lahore',31.55,74.34,5],['Singapore',1.35,103.82,8],['Kuala Lumpur',3.14,101.69,8],['Dubai',25.20,55.27,4],['London',51.51,-0.13,0],['New York',40.71,-74.01,-5],['Los Angeles',34.05,-118.24,-8],['Toronto',43.65,-79.38,-5],['Sydney',-33.87,151.21,10]];
+$('cities').innerHTML=CT.map(c=>`<option value="${c[0]}">`).join('');
+$('pl').addEventListener('input',()=>{const c=CT.find(x=>x[0].toLowerCase()==$('pl').value.trim().toLowerCase());if(c){$('lat').value=c[1];$('lon').value=c[2];$('tz').value=c[3]}});
+
+const LV=['Mahadasha','Antardasha','Pratyantar','Sookshma','Pran'];
+const ymd=ms=>{let d=ms/DAY;const y=Math.floor(d/365.25);d-=y*365.25;const m=Math.floor(d/30.4375);d-=m*30.4375;return (y?y+'y ':'')+(m?m+'m ':'')+Math.round(d)+'d'};
+const fdt=(x,l)=>l>=4?new Date(x).toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):fd(new Date(x));
+function rows(list,lv,path,now){return list.map(r=>{const cur=r.s<=now&&now<r.e,p=[...path,r.l],line=`<b><span class="ar">${lv<5?'▸':''}</span> ${r.l}${lv>1?' <small>'+p.join(' / ')+'</small>':''}</b><span>${fdt(r.s,lv)}</span><span>${fdt(r.e,lv)}</span>`;if(lv>=5)return `<div class="leaf">${line}</div>`;const kids=cur?rows(sub(r.l,r.s,r.e-r.s),lv+1,p,now):'';return `<details class="dz" data-lv="${lv}" data-l="${r.l}" data-s="${r.s}" data-e="${r.e}" data-p="${p.join('/')}" ${cur?'open':''}><summary class="${cur?'cur':''}">${line}</summary><div class="kd">${kids}</div></details>`}).join('')}
+$('das').addEventListener('toggle',e=>{const d=e.target;if(!d.open||!d.dataset||d.dataset.lv==null)return;const k=d.querySelector(':scope>.kd');if(!k||k.children.length)return;k.innerHTML=rows(sub(d.dataset.l,+d.dataset.s,+d.dataset.e-+d.dataset.s),+d.dataset.lv+1,d.dataset.p.split('/'),Date.now())},true);
+function dasha2(P,dt){const m=P.Moon,w=360/27,nk=Math.floor(m/w),fr=(m%w)/w,ni=nk%9,L0=DL[ni],bal=(1-fr)*DY[L0]*365.25*DAY;let t=dt.getTime()-fr*DY[L0]*365.25*DAY;const mds=[];for(let k=0;k<9;k++){const l=DL[(ni+k)%9],d=DY[l]*365.25*DAY;mds.push({l,s:t,e:t+d});t+=d} const now=Date.now(),run=[],path=[];let lst=mds;for(let lv=1;lv<=4;lv++){const c=lst.find(r=>r.s<=now&&now<r.e);if(!c)break;run.push(LV[lv-1]+' '+c.l);path.push(c);lst=sub(c.l,c.s,c.e-c.s)} let h=`<div class="box"><b>Birth Moon:</b> ${NM[nk]}, lord ${L0}.<br><b>Balance of ${L0} dasha at birth:</b> ${ymd(bal)}.<br><b>Running now:</b> ${run.length?run.join(' → '):'outside the 120-year cycle'}</div><p class="s">Tap a period to open its sub-periods, down to Pran. Yellow marks what is running today.</p>`+'<div class="leaf hd" style="font-weight:700;border-bottom:2px solid var(--ln)"><span>Lord</span><span>From</span><span>To</span></div>'+rows(mds,1,[],now); const md=path[0],ad=path[1];if(md&&ad){const hs=n=>{if(P.Lagna==null)return '';const k=(Math.floor(P[n]/30)-Math.floor(P.Lagna/30)+12)%12;return ` It sits in your house ${k+1} (${HM[k]}).`};h+=`<div class="box"><b>What this feels like.</b> ${md.l} mahadasha brings themes of ${PM[md.l]}.${hs(md.l)} Within it, the ${ad.l} sub-period colours things with ${PM[ad.l]}.${hs(ad.l)}</div>`}return h}
+
+const KEY='jc_profiles',LAST='jc_last',F=['nm','bd','bm','by','tob','tz','pl','lat','lon','orb'];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const snap=()=>Object.fromEntries(F.map(i=>[i,$(i).value]));
+const fill=o=>{if(o)F.forEach(i=>{if(o[i]!=null)$(i).value=o[i]})};
+function list(){const ps=rd(KEY)||[];$('saved').innerHTML=ps.length?'<p class="s">Saved charts on this device</p>'+ps.map((p,i)=>`<div class="box" style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span>${esc(p.nm||'Unnamed')} <small>${esc(p.bd)}/${esc(p.bm)}/${esc(p.by)}</small></span><span><button style="margin:0" data-a="load" data-i="${i}">Load</button> <button style="margin:0" data-a="del" data-i="${i}">Delete</button></span></div>`).join(''):''}
+$('sv').onclick=()=>{const o=snap();if(!o.by||!o.bd){$('msg').textContent='Enter the birth date first.';return}const ps=rd(KEY)||[];o.nm=(o.nm||'').trim()||'Chart '+(ps.length+1);$('nm').value=o.nm;const k=ps.findIndex(p=>(p.nm||'').toLowerCase()==o.nm.toLowerCase());if(k>=0)ps[k]=o;else ps.push(o);$('msg').textContent=wr(KEY,ps)?'Saved on this device.':'Saving is not available in this browser.';list()};
+$('saved').onclick=e=>{const b=e.target.closest('button');if(!b)return;const ps=rd(KEY)||[],i=+b.dataset.i;if(b.dataset.a=='load'&&ps[i]){fill(ps[i]);$('go').click()}if(b.dataset.a=='del'){ps.splice(i,1);wr(KEY,ps);list()}};
+fill(rd(LAST));list();
+
+const TB=[['details','Birth details'],['chart','Chart'],['aspects','Aspects and hits'],['dasha','Dasha'],['ref','Reference']];
+$('tabs').innerHTML=TB.map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join('');
+function show(n){if(!TB.some(t=>t[0]==n))n='details';document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.dataset.t==n));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==n));try{location.hash=n}catch(e){}}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+
+renderVastu(null,null);
+
+$('go').onclick=()=>{
+  $('err').textContent='';
+  try{
+    const {P,dt}=calc();
+    $('wheel').innerHTML=wheel(P);
+    $('pos').innerHTML='<table><tr><th>Point</th><th>Sign</th><th>Degree</th><th>Nakshatra, pada</th></tr>'+Object.keys(P).map(n=>{
+      const l=P[n],k=Math.floor(l/30),nk=Math.floor(l/(360/27)),pd=Math.floor((l%(360/27))/(360/108))+1;
+      return `<tr><td>${n}</td><td>${SG[k][1]} (${SG[k][0]})</td><td>${dm(l)}</td><td>${NM[nk]}, ${pd}</td></tr>`;
+    }).join('')+'</table>'+(P.Lagna==null?'<p class="s">Add latitude and longitude to get the Lagna.</p>':'');
+    const A=aspects(P);
+    $('asp').innerHTML='<table><tr><th>Pair</th><th>Angle</th><th>Quality</th></tr>'+A.map(a=>`<tr><td>${a.a} – ${a.b}</td><td>${a.ang}° (off ${a.o.toFixed(1)}°)</td><td class="${a.t}">${a.lab}</td></tr>`).join('')+'</table>';
+    $('das').innerHTML=dasha2(P,dt);
+    $('hit').innerHTML=hits(P,A);
+    renderVastu(P,A);
+    wr(LAST,snap());
+    show('chart');
+  }catch(e){
+    $('err').textContent=e.message.includes('Astronomy')||e.name=='ReferenceError'?'The calculation library did not load. Check your connection and try again.':e.message;
+  }
+};
+</script>
+</main>
+</body>
+</html>
